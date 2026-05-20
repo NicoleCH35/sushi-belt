@@ -17,9 +17,9 @@ export const COLOR_MAP = {
   white: "#BFC0C0",
 } as const;
 
-export const SHAPE_MAP = {
-  round: "circle()",
-  square: "inset(0 round 4px)",
-  oval: "ellipse(35% 50% at 50% 50%)",
-  triangle: "polygon(50% 0%, 0% 100%, 100% 100%)",
-} as const;
+export enum SHAPE_MAP {
+  round = "circle()",
+  square = "inset(0 round 4px)",
+  oval = "ellipse(35% 50% at 50% 50%)",
+  triangle = "polygon(50% 0%, 0% 100%, 100% 100%)",
+}

@@ -1,36 +1,136 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Spirited A-Waygu: Conveyor Belt Sushi
 
-## Getting Started
+A TypeScript and Next.js technical assessment focused on object-oriented design, asynchronous programming, and interactive UI development.
 
-First, run the development server:
+## Overview
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+This project simulates a conveyor belt sushi restaurant where plates of sushi are continuously added, removed, and displayed in real time. The application demonstrates:
+
+- TypeScript class inheritance
+- Async/await and timed operations
+- State management and data modelling
+- Dynamic UI rendering with React and Next.js
+- Interactive component design
+- Optional animations and visual enhancements
+
+---
+
+# Tech Stack
+
+- TypeScript
+- React
+- Next.js
+- TailwindCSS
+- Async/Await
+- Functional React Components
+- Hooks-based state management
+
+---
+
+# Features
+
+## Food & Plate Modelling
+
+### Plate Class
+
+Represents a sushi plate containing:
+
+- Plate size
+- Plate colour
+- Collection of food items
+
+### Platter Class
+
+Extends the base plate model by introducing platter shapes:
+
+- Round
+- Square
+- Oval
+- Triangular
+
+The project uses strong TypeScript typing and enums/unions where appropriate to ensure type safety and maintainability.
+
+---
+
+# Conveyor Belt Simulation
+
+The sushi belt behaves as a continuously updating queue of plates.
+
+## Belt Operations
+
+### Add Plates
+
+New plates are automatically added to the conveyor belt at fixed intervals.
+
+### Remove Oldest Plate
+
+The oldest plate on the belt is removed every 10 seconds to simulate belt rotation.
+
+### Random Plate Removal
+
+Random plates may be removed between 10–20 second intervals to simulate patrons taking food from the belt.
+
+### Belt Statistics
+
+The application tracks:
+
+- Current number of plates on the belt
+- Total unique food items currently available
+
+---
+
+# UI Components
+
+## Belt Component
+
+Displays all active plates currently moving along the sushi belt.
+
+### Features
+
+- Dynamic rendering of plates
+- Animated entry/removal transitions
+- Real-time updates
+
+---
+
+## Plate Component
+
+Displays:
+
+- Plate colour
+- Plate size
+- Plate shape
+- Foods currently on the plate
+
+Different platter shapes are visually represented in the UI.
+
+---
+
+## Food Component
+
+Represents individual sushi items on a plate.
+
+### Interactions
+
+- Click a food item to remove it from the plate
+- Updates state dynamically in real time
+
+---
+
+# Project Structure
+
+```txt
+src/
+├── app/
+├── components/
+│   ├── actions/
+│   ├── belt/
+│   ├── form/
+│   └── ui/
+└── lib/
+    ├── constants/
+    ├── hooks/
+    ├── models/
+    ├── types/
+    └── utils.ts
 ```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.

@@ -1,114 +1,143 @@
 import { MAX_BELT_SIZE } from "@/lib/constants/belt";
-import Plate from "@/lib/models/Plate";
 import { BeltEntry, SushiBeltState } from "@/lib/types/belt";
+import { delay } from "@/lib/utils";
 import { create } from "zustand";
 
 function dequeueIntoBelt(
-  belt: BeltEntry[],
-  queue: Plate[],
-): { activeBelt: BeltEntry[]; waitingQueue: Plate[] } {
-  const newQueue = [...queue];
-  const next = newQueue.shift();
-  return {
-    activeBelt: next
-      ? [...belt, { id: crypto.randomUUID(), plate: next }]
-      : belt,
-    waitingQueue: newQueue,
-  };
+  belt: BeltEntry,
+  queue: BeltEntry,
+): [BeltEntry, BeltEntry] {
+  const newQueue = { ...queue };
+  const nextKey = Object.keys(newQueue)[0];
+  const next = nextKey ? newQueue[nextKey] : undefined;
+  if (nextKey) {
+    delete newQueue[nextKey];
+  }
+  return [next ? { ...belt, [crypto.randomUUID()]: next } : belt, newQueue];
 }
 
 const useSushiBeltStore = create<SushiBeltState>((set, get) => ({
-  activeBelt: [],
-  waitingQueue: [],
+  beltAndQueue: [{}, {}],
   maxBeltSize: MAX_BELT_SIZE,
+  isPreparing: false,
+  prepDuration: 0,
 
   addPlate: (entry) =>
     set((state) => {
-      const { activeBelt, waitingQueue, maxBeltSize } = state;
+      const { beltAndQueue, maxBeltSize } = state;
+      const [activeBelt, waitingQueue] = beltAndQueue;
 
-      if (activeBelt.length >= maxBeltSize) {
-        return { waitingQueue: [...waitingQueue, entry] };
+      if (Object.keys(activeBelt).length >= maxBeltSize) {
+        return {
+          beltAndQueue: [
+            activeBelt,
+            { ...waitingQueue, [crypto.randomUUID()]: entry },
+          ],
+        };
       }
       return {
-        activeBelt: [...activeBelt, { id: crypto.randomUUID(), plate: entry }],
+        beltAndQueue: [
+          { ...activeBelt, [crypto.randomUUID()]: entry },
+          waitingQueue,
+        ],
       };
     }),
 
-  removePlate: (index) =>
+  prepareAndAddPlate: async (plate) => {
+    const prepTimeMs = Math.random() * 2000 + 1000;
+    set({ isPreparing: true, prepDuration: prepTimeMs });
+    await delay(prepTimeMs);
+    get().addPlate(plate);
+    set({ isPreparing: false });
+  },
+
+  removePlate: (plateId) =>
     set((state) => {
-      const { activeBelt, waitingQueue } = state;
+      const [activeBelt, waitingQueue] = state.beltAndQueue;
 
-      if (index < 0 || index >= activeBelt.length) return {};
+      if (!(plateId in activeBelt)) return {};
 
-      const newActiveBelt = [...activeBelt];
-      newActiveBelt.splice(index, 1);
+      const newActiveBelt = { ...activeBelt };
+      delete newActiveBelt[plateId];
 
-      return dequeueIntoBelt(newActiveBelt, waitingQueue);
+      return { beltAndQueue: dequeueIntoBelt(newActiveBelt, waitingQueue) };
     }),
 
   removeOldestPlate: () =>
     set((state) => {
-      const { activeBelt, waitingQueue } = state;
+      const [activeBelt, waitingQueue] = state.beltAndQueue;
 
-      if (activeBelt.length === 0) return {};
+      if (Object.keys(activeBelt).length === 0) return {};
 
-      const newActiveBelt = [...activeBelt];
-      newActiveBelt.shift();
+      const newActiveBelt = { ...activeBelt };
+      const oldestKey = Object.keys(newActiveBelt)[0];
+      if (oldestKey) {
+        delete newActiveBelt[oldestKey];
+      }
 
-      return dequeueIntoBelt(newActiveBelt, waitingQueue);
+      return { beltAndQueue: dequeueIntoBelt(newActiveBelt, waitingQueue) };
     }),
 
   removeRandomPlate: () => {
     set((state) => {
-      const { activeBelt, waitingQueue } = state;
+      const [activeBelt, waitingQueue] = state.beltAndQueue;
 
-      if (activeBelt.length === 0) return {};
+      if (Object.keys(activeBelt).length === 0) return {};
 
-      const newActiveBelt = [...activeBelt];
-      const randomIndex = Math.floor(Math.random() * newActiveBelt.length);
-      newActiveBelt.splice(randomIndex, 1);
+      const newActiveBelt = { ...activeBelt };
+      const keys = Object.keys(newActiveBelt);
+      const randomIndex = Math.floor(Math.random() * keys.length);
+      const randomKey = keys[randomIndex];
+      if (randomKey) {
+        delete newActiveBelt[randomKey];
+      }
 
-      return dequeueIntoBelt(newActiveBelt, waitingQueue);
+      return { beltAndQueue: dequeueIntoBelt(newActiveBelt, waitingQueue) };
     });
   },
 
   removeFoodItemFromPlate: (plateId, food) => {
     set((state) => {
-      const entryIndex = state.activeBelt.findIndex(
-        (entry) => entry.id === plateId,
-      );
+      const [activeBelt, waitingQueue] = state.beltAndQueue;
+      if (!(plateId in activeBelt)) return {};
 
-      if (entryIndex === -1) return {};
-
-      const plate = state.activeBelt[entryIndex].plate;
+      const plate = activeBelt[plateId];
       plate.removeFoodItem(food);
 
       if (plate.getFood().size === 0) {
-        const newActiveBelt = [...state.activeBelt];
-        newActiveBelt.splice(entryIndex, 1);
-        return dequeueIntoBelt(newActiveBelt, state.waitingQueue);
+        const newActiveBelt = { ...activeBelt };
+        delete newActiveBelt[plateId];
+        return { beltAndQueue: dequeueIntoBelt(newActiveBelt, waitingQueue) };
       }
 
-      return { activeBelt: [...state.activeBelt] };
+      return { beltAndQueue: [{ ...activeBelt }, waitingQueue] };
     });
   },
 
-  clearActiveBelt: () => set({ activeBelt: [] }),
-  clearWaitingQueue: () => set({ waitingQueue: [] }),
+  clearActiveBelt: () =>
+    set((state) => {
+      const [, waitingQueue] = state.beltAndQueue;
+      return { beltAndQueue: [{}, waitingQueue] };
+    }),
+  clearWaitingQueue: () =>
+    set((state) => {
+      const [activeBelt] = state.beltAndQueue;
+      return { beltAndQueue: [activeBelt, {}] };
+    }),
 
-  getActiveBelt: () => get().activeBelt,
-  getWaitingQueue: () => get().waitingQueue,
+  getActiveBelt: () => get().beltAndQueue[0],
+  getWaitingQueue: () => get().beltAndQueue[1],
 
   getNumPlatesOnBelt: () => {
-    const { activeBelt } = get();
-    return activeBelt.length;
+    const activeBelt = get().beltAndQueue[0];
+    return Object.keys(activeBelt).length;
   },
 
   getNumUniqueFoodItemsOnBelt: () => {
-    const { activeBelt } = get();
+    const activeBelt = get().beltAndQueue[0];
     const foodItems = new Set<string>();
 
-    activeBelt.forEach(({ plate }) => {
+    Object.values(activeBelt).forEach((plate) => {
       plate.getFood().forEach((food) => foodItems.add(food));
     });
 

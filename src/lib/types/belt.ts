@@ -1,16 +1,18 @@
 import Plate from "@/lib/models/Plate";
 import { SushiFood } from "@/lib/types/sushi";
 
-type BeltEntry = { id: string; plate: Plate };
+type BeltEntry = Record<string, Plate>;
 
 type SushiBeltState = {
-  activeBelt: BeltEntry[];
-  waitingQueue: Plate[];
+  beltAndQueue: [BeltEntry, BeltEntry];
   maxBeltSize: number;
+  isPreparing: boolean;
+  prepDuration: number;
 
   addPlate: (entry: Plate) => void;
+  prepareAndAddPlate: (plate: Plate) => Promise<void>;
 
-  removePlate: (index: number) => void;
+  removePlate: (plateId: string) => void;
   removeOldestPlate: () => void;
   removeRandomPlate: () => void;
 
@@ -19,8 +21,8 @@ type SushiBeltState = {
   clearActiveBelt: () => void;
   clearWaitingQueue: () => void;
 
-  getActiveBelt: () => BeltEntry[];
-  getWaitingQueue: () => Plate[];
+  getActiveBelt: () => BeltEntry;
+  getWaitingQueue: () => BeltEntry;
   getNumPlatesOnBelt: () => number;
   getNumUniqueFoodItemsOnBelt: () => number;
 };
