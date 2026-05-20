@@ -1,5 +1,7 @@
-type PlateSize = "small" | "medium" | "large";
-type PlateColor = "red" | "blue" | "green" | "yellow";
-type PlateShape = "round" | "square" | "oval" | "triangle";
+import { PLATE_COLORS, PLATE_SHAPES, PLATE_SIZES } from "@/lib/constants/plate";
 
-export type { PlateSize, PlateColor, PlateShape };
+type PlateSize = (typeof PLATE_SIZES)[number];
+type PlateColor = (typeof PLATE_COLORS)[number];
+type PlateShape = (typeof PLATE_SHAPES)[number];
+
+export type { PlateColor, PlateShape, PlateSize };
